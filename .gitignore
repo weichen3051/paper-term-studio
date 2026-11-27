@@ -1,6 +1,9 @@
 # 依赖
 node_modules/
 
+# 构建产物（发行版软件包通过 GitHub Releases 发布）
+release/
+
 # 本机数据与密钥（切勿提交）
 data/config.json
 data/workspace.json
