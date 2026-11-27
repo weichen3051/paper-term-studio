@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>论文研读台</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="node_modules/pdfjs-dist/build/pdf.js"></script>
+</head>
+<body>
+  <header class="titlebar">
+    <div class="brand">
+      <span class="brand-mark">研</span>
+      <span class="brand-name">论文研读台</span>
+    </div>
+    <div id="current-title" class="current-title">未打开论文</div>
+    <div class="title-actions">
+      <button id="btn-add-space" class="tb-btn primary" title="选择论文文件夹，建立独立工作空间">＋ 论文文件夹</button>
+      <button id="btn-open" class="tb-btn">导入 PDF</button>
+      <button id="btn-refresh-route" class="tb-btn" title="重新扫描当前工作空间">更新路线</button>
+      <button id="btn-mentor" class="tb-btn" title="设置导师姓名与研究方向，AI 据此定制学习路线">导师定制</button>
+      <button id="btn-settings" class="tb-btn">设置</button>
+    </div>
+  </header>
+
+  <div class="workspace">
+    <!-- 左：导航 -->
+    <aside class="nav-pane">
+      <div class="nav-tabs">
+        <button class="nav-tab active" data-view="plan">学习路线</button>
+        <button class="nav-tab" data-view="library">论文库</button>
+      </div>
+
+      <div id="view-plan" class="nav-view active">
+        <div class="plan-top">
+          <div class="plan-title">学习路线</div>
+          <div class="space-bar">
+            <select id="space-select" class="space-select" title="切换工作空间"></select>
+            <button id="space-remove" class="space-remove" title="移除当前工作空间">×</button>
+            <button id="space-add" class="space-add" title="新增工作空间">＋</button>
+          </div>
+          <div id="plan-sub" class="plan-sub">尚未设置论文文件夹</div>
+          <div id="mentor-line" class="mentor-line hidden"></div>
+          <div class="plan-progress">
+            <div class="prog-track"><div id="prog-fill" class="prog-fill"></div></div>
+            <div class="prog-line">
+              <span id="prog-num">已读 0 / 0 篇</span>
+              <span id="prog-tip"></span>
+            </div>
+          </div>
+          <div class="plan-actions">
+            <button id="plan-refresh" class="mini-btn accent">更新路线</button>
+            <button id="plan-expand" class="mini-btn">全部展开</button>
+            <button id="plan-collapse" class="mini-btn">全部收起</button>
+            <button id="plan-reset" class="mini-btn">重置进度</button>
+          </div>
+          <div class="plan-hint">勾选标记已读。增删论文后点「更新路线」，已读状态不会丢失。</div>
+        </div>
+        <div id="stage-list" class="stage-list"></div>
+      </div>
+
+      <div id="view-library" class="nav-view">
+        <div class="nav-section">
+          <div class="nav-head">论文库 <span id="paper-count" class="mini-count">0</span></div>
+          <div id="paper-list" class="paper-list"></div>
+        </div>
+        <div class="nav-section nav-grow">
+          <div class="nav-head">本篇目录</div>
+          <div id="outline-list" class="outline-list">
+            <div class="nav-empty">打开论文后显示目录</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- 中：阅读 -->
+    <main class="reader-pane">
+      <div class="reader-toolbar">
+        <select id="paper-switch" class="paper-switch" title="切换论文"></select>
+        <span class="tool-sep"></span>
+        <button id="btn-prev" class="r-btn" title="上一页">‹</button>
+        <span class="page-info">第 <input id="page-num" type="number" min="1" value="1"> / <span id="page-total">—</span> 页</span>
+        <button id="btn-next" class="r-btn" title="下一页">›</button>
+        <span class="tool-sep"></span>
+        <button id="btn-zoom-out" class="r-btn" title="缩小">−</button>
+        <span id="zoom-label" class="zoom-label">100%</span>
+        <button id="btn-zoom-in" class="r-btn" title="放大">+</button>
+        <span class="tool-sep"></span>
+        <span class="reader-hint">选中文字 → 右侧输入框自动填入 → 回车发送</span>
+      </div>
+      <div id="pdf-scroll" class="pdf-scroll">
+        <div id="pdf-stage" class="pdf-stage">
+          <div id="pdf-empty" class="pdf-empty">
+            <div class="empty-title">打开一篇论文开始研读</div>
+            <div class="empty-desc">点上方「导入 PDF」，或从左侧学习路线里打开</div>
+          </div>
+          <div id="pdf-error" class="pdf-error hidden">
+            <div class="err-title">读取文件失败</div>
+            <div id="pdf-error-name" class="err-name"></div>
+            <div id="pdf-error-msg" class="err-msg"></div>
+            <div class="err-actions">
+              <button id="btn-pdf-retry" class="primary-btn">重新读取</button>
+              <button id="btn-pdf-external" class="ghost-btn">用系统程序打开原件</button>
+            </div>
+          </div>
+          <div id="pages-container" class="pages-container hidden"></div>
+        </div>
+      </div>
+    </main>
+
+    <!-- 右：解读 / 术语 / 批注 -->
+    <aside class="explain-pane">
+      <nav class="tabs">
+        <button class="tab active" data-tab="read">解读</button>
+        <button class="tab" data-tab="terms">术语表 <span id="term-count" class="mini-count">0</span></button>
+        <button class="tab" data-tab="notes">批注 <span id="note-count" class="mini-count">0</span></button>
+      </nav>
+
+      <section id="view-read" class="view active">
+        <div id="read-scroll" class="read-scroll">
+          <div id="empty-state" class="empty">
+            <div class="empty-title">选中文字，填入问答</div>
+            <div class="empty-desc">在 PDF 里选中术语或句子，下方输入框会自动按固定格式填好。<br>确认后按回车发送；重新划词会自动替换未发送的内容。</div>
+          </div>
+          <div id="term-block" class="hidden">
+            <div id="term-title" class="term-title"></div>
+            <div id="term-meta" class="term-meta"></div>
+            <div id="asked-question" class="asked-question hidden"></div>
+            <div id="context-box" class="context-box hidden">
+              <div class="context-label">取自当前页面</div>
+              <div id="context-text" class="context-text"></div>
+            </div>
+            <div id="answer" class="answer"></div>
+            <div id="chat" class="chat"></div>
+          </div>
+        </div>
+        <div class="composer">
+          <div class="composer-hint">选中文字自动填入 · 回车发送 · Shift+Enter 换行 · 未发送时重新划词自动替换</div>
+          <textarea id="question-input" rows="4" spellcheck="false" placeholder="在 PDF 中选中文字，或手动按格式提问…"></textarea>
+          <div class="composer-row">
+            <button id="btn-annotate" class="ghost-btn">批注所选</button>
+            <button id="btn-send" class="send-btn">发送（回车）</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="view-terms" class="view">
+        <div class="terms-tools">
+          <input id="search-input" type="text" placeholder="搜索术语或解释…" autocomplete="off">
+          <div class="export-row">
+            <button id="btn-export-md" class="ghost-btn">导出 Markdown</button>
+            <button id="btn-export-csv" class="ghost-btn">导出 CSV</button>
+          </div>
+        </div>
+        <div id="terms-list" class="terms-list"></div>
+      </section>
+
+      <section id="view-notes" class="view">
+        <div class="terms-tools">
+          <select id="note-paper" class="note-select"></select>
+          <div class="export-row">
+            <button id="btn-note-new" class="ghost-btn">新建批注</button>
+            <button id="btn-note-export" class="ghost-btn">导出 Markdown</button>
+          </div>
+        </div>
+        <div id="notes-list" class="notes-list"></div>
+      </section>
+    </aside>
+  </div>
+
+  <!-- 设置弹层 -->
+  <div id="settings-mask" class="mask hidden">
+    <div class="modal">
+      <div class="modal-title">设置</div>
+      <label class="field">
+        <span class="field-label">AI 服务商</span>
+        <select id="cfg-provider" class="provider-select"></select>
+        <span class="field-help" id="cfg-key-help">选择服务商后会自动填好接口地址和模型，仍可手动修改。</span>
+      </label>
+      <label class="field">
+        <span class="field-label">接口密钥</span>
+        <div class="key-row">
+          <input id="cfg-key" type="password" placeholder="sk-… 或服务商密钥">
+          <button id="cfg-key-toggle" type="button" class="ghost-btn tiny" title="显示 / 隐藏密钥">显示</button>
+        </div>
+        <span class="field-help">只保存在本机 data/config.json，不会上传。</span>
+      </label>
+      <label class="field">
+        <span class="field-label">接口地址</span>
+        <input id="cfg-base" type="text" placeholder="https://api.deepseek.com">
+      </label>
+      <label class="field">
+        <span class="field-label">模型</span>
+        <div class="model-row">
+          <input id="cfg-model" type="text" placeholder="deepseek-chat">
+          <button id="cfg-btn-models" type="button" class="ghost-btn small">获取模型</button>
+          <button id="cfg-btn-test" type="button" class="ghost-btn small">检测连接</button>
+        </div>
+        <div id="cfg-models-box" class="models-box hidden"></div>
+        <div id="cfg-test-status" class="api-status hidden"></div>
+      </label>
+      <div class="field-group" id="cfg-mentor-group">
+        <div class="field-group-title">导师与个性化定制</div>
+        <label class="field">
+          <span class="field-label">导师姓名</span>
+          <input id="cfg-mentor-name" type="text" placeholder="例如：张教授">
+        </label>
+        <label class="field">
+          <span class="field-label">导师研究方向</span>
+          <input id="cfg-mentor-field" type="text" placeholder="例如：机器学习在医学影像中的应用">
+          <span class="field-help">填写后，AI 会据此安排论文先后、阶段目标与推荐理由。</span>
+        </label>
+        <label class="field">
+          <span class="field-label">个性化要求（可选）</span>
+          <input id="cfg-mentor-note" type="text" placeholder="例如：优先打基础，多看实验方法类论文">
+        </label>
+      </div>
+      <div class="field">
+        <span class="field-label">论文文件夹</span>
+        <div id="cfg-folders" class="folder-list"></div>
+        <div class="folder-row">
+          <input id="cfg-folder-input" type="text" placeholder="粘贴文件夹路径，或点下方按钮选择">
+          <button id="cfg-folder-add" class="ghost-btn">添加</button>
+        </div>
+        <button id="cfg-folder-pick" class="ghost-btn wide">选择文件夹…（可多选）</button>
+        <span class="field-help">App 会递归扫描这些文件夹里的 PDF，按子文件夹分组生成学习路线。</span>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-save-cfg" class="primary-btn">保存并更新路线</button>
+        <button id="btn-setup-again" class="ghost-btn">设置向导</button>
+        <button id="btn-close-cfg" class="ghost-btn">关闭</button>
+      </div>
+      <div id="cfg-status" class="cfg-status"></div>
+    </div>
+  </div>
+
+  <!-- 首次设置向导 -->
+  <div id="setup-mask" class="mask hidden">
+    <div class="modal setup-modal">
+      <div class="modal-title">初次设置 · 三步完成</div>
+      <div class="setup-steps">
+        <span class="setup-step active" data-step="1">1 接口密钥</span>
+        <span class="setup-step" data-step="2">2 论文文件夹</span>
+        <span class="setup-step" data-step="3">3 生成路线</span>
+      </div>
+
+      <div id="setup-pane-1" class="setup-pane active">
+        <label class="field">
+          <span class="field-label">AI 服务商</span>
+          <select id="setup-provider" class="provider-select"></select>
+          <span class="field-help" id="setup-key-help">选择后自动填好接口地址和模型，仍可手动修改。</span>
+        </label>
+        <label class="field">
+          <span class="field-label">接口密钥</span>
+          <div class="key-row">
+            <input id="setup-key" type="password" placeholder="sk-… 或服务商密钥">
+            <button id="setup-key-toggle" type="button" class="ghost-btn tiny" title="显示 / 隐藏密钥">显示</button>
+          </div>
+          <span class="field-help">密钥只存本机，不随导出文件外带。</span>
+        </label>
+        <label class="field">
+          <span class="field-label">接口地址</span>
+          <input id="setup-base" type="text" placeholder="https://api.deepseek.com">
+        </label>
+        <label class="field">
+          <span class="field-label">模型</span>
+          <div class="model-row">
+            <input id="setup-model" type="text" placeholder="deepseek-chat">
+            <button id="setup-btn-models" type="button" class="ghost-btn small">获取模型</button>
+            <button id="setup-btn-test" type="button" class="ghost-btn small">检测连接</button>
+          </div>
+          <div id="setup-models-box" class="models-box hidden"></div>
+          <div id="setup-test-status" class="api-status hidden"></div>
+        </label>
+        <div class="field-group">
+          <div class="field-group-title">导师与个性化定制（选填）</div>
+          <label class="field">
+            <span class="field-label">导师姓名</span>
+            <input id="setup-mentor-name" type="text" placeholder="例如：张教授">
+          </label>
+          <label class="field">
+            <span class="field-label">导师研究方向</span>
+            <input id="setup-mentor-field" type="text" placeholder="例如：机器学习在医学影像中的应用">
+          </label>
+          <label class="field">
+            <span class="field-label">个性化要求</span>
+            <input id="setup-mentor-note" type="text" placeholder="例如：优先打基础，先看综述类论文">
+          </label>
+          <span class="field-help">AI 会按导师方向为你定制路线。之后可在设置里修改并重新生成。</span>
+        </div>
+        <div class="modal-actions">
+          <button id="setup-next-1" class="primary-btn">下一步</button>
+          <button id="setup-skip" class="ghost-btn">稍后再说</button>
+        </div>
+      </div>
+
+      <div id="setup-pane-2" class="setup-pane">
+        <div class="field-label">你的论文放在哪个文件夹？可多选，App 会自动递归扫描其中的 PDF。</div>
+        <div id="setup-folders" class="folder-list"></div>
+        <div class="folder-row">
+          <input id="setup-folder-input" type="text" placeholder="粘贴文件夹路径">
+          <button id="setup-folder-add" class="ghost-btn">添加</button>
+        </div>
+        <button id="setup-folder-pick" class="ghost-btn wide">选择文件夹…（可多选）</button>
+        <div class="modal-actions">
+          <button id="setup-next-2" class="primary-btn">下一步</button>
+          <button id="setup-back-2" class="ghost-btn">上一步</button>
+        </div>
+      </div>
+
+      <div id="setup-pane-3" class="setup-pane">
+        <div id="setup-summary" class="setup-summary"></div>
+        <button id="setup-scan" class="primary-btn wide">扫描并生成学习路线</button>
+        <div id="setup-result" class="setup-result"></div>
+        <div class="modal-actions">
+          <button id="setup-finish" class="primary-btn" disabled>完成，开始使用</button>
+          <button id="setup-back-3" class="ghost-btn">上一步</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 阅读区右键菜单 -->
+  <div id="ctx-menu" class="ctx-menu hidden">
+    <div class="ctx-title" id="ctx-title">选中文字</div>
+    <button data-ctx="translate">翻译所选（直接发送）</button>
+    <button data-ctx="explain">解释所选（直接发送）</button>
+    <button data-ctx="note">批注所选</button>
+    <button data-ctx="ask">填入问答框</button>
+    <button data-ctx="copy">复制原文</button>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="renderer.js"></script>
+</body>
+</html>

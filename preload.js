@@ -1,0 +1,30 @@
+const { contextBridge, ipcRenderer } = require('electron');
+
+contextBridge.exposeInMainWorld('api', {
+  getData: () => ipcRenderer.invoke('data:get'),
+  saveConfig: (config) => ipcRenderer.invoke('config:save', config),
+  saveTerms: (terms) => ipcRenderer.invoke('terms:save', terms),
+  pickFolders: () => ipcRenderer.invoke('folder:pick'),
+  addWorkspaces: (paths) => ipcRenderer.invoke('workspace:add', paths),
+  switchWorkspace: (id) => ipcRenderer.invoke('workspace:switch', id),
+  removeWorkspace: (id) => ipcRenderer.invoke('workspace:remove', id),
+  scanRoute: () => ipcRenderer.invoke('route:scan'),
+  planRoute: (opts) => ipcRenderer.invoke('route:plan', opts),
+  saveAnnotations: (data) => ipcRenderer.invoke('annotations:save', data),
+  pickPapers: () => ipcRenderer.invoke('paper:pick'),
+  listPapers: () => ipcRenderer.invoke('paper:list'),
+  touchPaper: (key) => ipcRenderer.invoke('paper:touch', key),
+  removePaper: (key) => ipcRenderer.invoke('paper:remove', key),
+  loadPaper: (filePath) => ipcRenderer.invoke('paper:load', filePath),
+  openPathPaper: (filePath, name) => ipcRenderer.invoke('paper:openPath', filePath, name),
+  openExternal: (filePath) => ipcRenderer.invoke('paper:openExternal', filePath),
+  revealFile: (filePath) => ipcRenderer.invoke('paper:reveal', filePath),
+  copyText: (text) => ipcRenderer.invoke('clipboard:write', text),
+  saveProgress: (read) => ipcRenderer.invoke('progress:save', read),
+  saveOutline: (key, outline) => ipcRenderer.invoke('outline:save', key, outline),
+  askAI: (payload) => ipcRenderer.invoke('ai:ask', payload),
+  testAI: (config) => ipcRenderer.invoke('ai:test', config),
+  getModels: (config) => ipcRenderer.invoke('ai:models', config),
+  exportFile: (name, content, fmt) => ipcRenderer.invoke('export:file', name, content, fmt),
+  onMenuAction: (callback) => ipcRenderer.on('menu:action', (_, action) => callback(action))
+});

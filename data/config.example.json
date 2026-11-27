@@ -1,0 +1,13 @@
+{
+  "apiKey": "",
+  "provider": "deepseek",
+  "protocol": "openai",
+  "baseUrl": "https://api.deepseek.com",
+  "model": "deepseek-chat",
+  "temperature": 0.3,
+  "paperDirs": [],
+  "setupDone": false,
+  "mentorName": "",
+  "mentorField": "",
+  "mentorNote": ""
+}

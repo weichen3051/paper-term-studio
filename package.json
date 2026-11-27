@@ -1,0 +1,17 @@
+{
+  "name": "paper-term-studio",
+  "version": "1.0.0",
+  "description": "论文研读台：论文库导航、PDF 阅读、术语解读三合一的桌面应用",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^33.0.0"
+  },
+  "dependencies": {
+    "pdfjs-dist": "3.11.174"
+  }
+}

@@ -1,0 +1,18 @@
+# 依赖
+node_modules/
+
+# 本机数据与密钥（切勿提交）
+data/config.json
+data/workspace.json
+data/library.json
+data/terms.json
+data/route.json
+data/spaces/
+
+# 日志
+*.log
+npm-debug.log*
+
+# 系统文件
+.DS_Store
+Thumbs.db
